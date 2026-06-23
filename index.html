@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="cs" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Databázové Flashcards - Kompletní Příprava (207 Otázek)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Vlastní animace a styly pro otáčení kartiček */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .preserve-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* Custom scrollbar pro hezčí UI */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-full flex flex-col transition-colors duration-200">
+
+    <!-- Horní navigace a hlavička -->
+    <header class="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 sticky top-0 z-50 transition-colors duration-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-lg">
+                    <i data-lucide="database" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight">DB Flashcards</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Kompletní příprava na zkoušky & pohovory</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- Počítadlo pokroku -->
+                <div class="hidden sm:flex items-center space-x-2 text-sm bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full">
+                    <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+                    <span>Umím: <strong id="progress-count" class="text-indigo-600 dark:text-indigo-400">0</strong> / 207</span>
+                </div>
+                
+                <!-- Přepínač tmavého režimu -->
+                <button id="theme-toggle" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Přepnout režim">
+                    <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
+                    <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavní obsah -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row gap-6">
+        
+        <!-- Levý panel: Filtry, vyhledávání a seznam otázek -->
+        <section class="w-full md:w-80 flex flex-col gap-4 shrink-0">
+            <!-- Vyhledávání -->
+            <div class="bg-white dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <label for="search" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Vyhledat otázku / odpověď</label>
+                <div class="relative">
+                    <input type="text" id="search" placeholder="Hledat..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i>
+                </div>
+            </div>
+
+            <!-- Filtry témat -->
+            <div class="bg-white dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-2">
+                <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Kategorie</span>
+                <button data-category="all" class="category-btn text-left px-3 py-2 rounded-lg text-sm font-medium bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex justify-between items-center transition">
+                    <span>Všechny otázky</span>
+                    <span id="cat-count-all" class="text-xs bg-indigo-100 dark:bg-indigo-900/60 px-2 py-0.5 rounded-full">207</span>
+                </button>
+                <button data-category="SQL" class="category-btn text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex justify-between items-center transition">
+                    <span>Základy SQL & dotazy</span>
+                    <span id="cat-count-sql" class="text-xs bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button data-category="PLSQL" class="category-btn text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex justify-between items-center transition">
+                    <span>PL/SQL (Oracle)</span>
+                    <span id="cat-count-plsql" class="text-xs bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button data-category="TEORIE" class="category-btn text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex justify-between items-center transition">
+                    <span>Teorie DB, ERD & Modelování</span>
+                    <span id="cat-count-teorie" class="text-xs bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button data-category="POKROCILE" class="category-btn text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex justify-between items-center transition">
+                    <span>Transakce, Pokročilá témata</span>
+                    <span id="cat-count-pokrocile" class="text-xs bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+
+            <!-- Rychlý panel filtru pokroku -->
+            <div class="bg-white dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-2">
+                <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Stav učení</span>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <button id="filter-unlearned" class="px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900 transition flex flex-col items-center gap-1 font-medium">
+                        <span class="text-slate-400 text-base font-bold" id="badge-unlearned">207</span>
+                        <span>Neumím / Nové</span>
+                    </button>
+                    <button id="filter-learned" class="px-3 py-2 border border-slate-200 dark:border-slate-800 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900 transition flex flex-col items-center gap-1 font-medium">
+                        <span class="text-emerald-500 text-base font-bold" id="badge-learned">0</span>
+                        <span>Zvládnuto</span>
+                    </button>
+                </div>
+                <button id="reset-progress" class="text-center text-xs text-rose-500 dark:text-rose-400 hover:underline mt-2">Resetovat veškerý pokrok</button>
+            </div>
+        </section>
+
+        <!-- Pravý hlavní panel: Interaktivní okno s kartou -->
+        <section class="flex-1 flex flex-col items-center justify-start gap-6">
+            
+            <!-- Indikátory aktuální pozice -->
+            <div class="w-full flex items-center justify-between text-sm text-slate-500">
+                <span class="font-medium">Otázka <span id="current-index-display">1</span> z <span id="total-count-display">207</span></span>
+                <span id="category-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300">Teorie</span>
+            </div>
+
+            <!-- Interaktivní Flashcard -->
+            <div id="flashcard-container" class="w-full max-w-2xl h-[400px] perspective-1000 cursor-pointer select-none">
+                <div id="flashcard" class="w-full h-full preserve-3d transition-transform duration-500 relative rounded-2xl shadow-lg border border-slate-200/80 dark:border-slate-800">
+                    
+                    <!-- Líc (Otázka) -->
+                    <div class="absolute inset-0 w-full h-full backface-hidden bg-white dark:bg-slate-950 p-8 flex flex-col justify-between rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <span class="text-indigo-600 dark:text-indigo-400 font-bold text-xl" id="card-id">Q1</span>
+                            <span class="text-xs text-slate-400 flex items-center gap-1"><i data-lucide="info" class="w-3.5 h-3.5"></i> Kliknutím nebo mezerníkem otoč</span>
+                        </div>
+                        <div class="my-auto text-center">
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-800 dark:text-white" id="card-question">Co je databáze?</h2>
+                        </div>
+                        <div class="flex justify-center">
+                            <span class="text-xs text-slate-400 uppercase tracking-widest font-semibold flex items-center gap-1">Zobrazit Odpověď <i data-lucide="chevrons-right" class="w-3.5 h-3.5 rotate-90 sm:rotate-0"></i></span>
+                        </div>
+                    </div>
+
+                    <!-- Rub (Odpověď) -->
+                    <div class="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-slate-50 dark:bg-slate-950 p-6 sm:p-8 flex flex-col justify-between rounded-2xl overflow-hidden border-2 border-indigo-500/20">
+                        <div class="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-slate-400 dark:text-slate-500 font-bold text-sm" id="card-id-back">Q1 - Odpověď</span>
+                            <span class="text-xs text-indigo-500 dark:text-indigo-400 font-medium">Odpověď</span>
+                        </div>
+                        <!-- Scrollable odpověď -->
+                        <div class="my-auto overflow-y-auto max-h-[250px] pr-2 text-slate-700 dark:text-slate-200 text-sm sm:text-base leading-relaxed space-y-2 py-4" id="card-answer">
+                            Odpověď se načítá...
+                        </div>
+                        <div class="text-center pt-2 text-xs text-slate-400 uppercase tracking-widest font-semibold">
+                            Klikni pro otočení zpět
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Ovládací tlačítka -->
+            <div class="w-full max-w-2xl flex flex-col sm:flex-row items-center justify-between gap-4 mt-2">
+                <!-- Navigace -->
+                <div class="flex items-center gap-2">
+                    <button id="prev-btn" class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 bg-white dark:bg-slate-950 transition flex items-center justify-center" title="Předchozí (šipka vlevo)">
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                    <button id="shuffle-btn" class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 bg-white dark:bg-slate-950 transition flex items-center justify-center gap-2 text-sm font-medium" title="Zamíchat kartičky">
+                        <i data-lucide="shuffle" class="w-4 h-4"></i>
+                        <span>Zamíchat</span>
+                    </button>
+                    <button id="next-btn" class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 bg-white dark:bg-slate-950 transition flex items-center justify-center" title="Následující (šipka vpravo)">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Označování naučeného -->
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <button id="mark-unlearned" class="flex-1 sm:flex-initial px-5 py-3 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/20 hover:bg-rose-100 dark:hover:bg-rose-950/40 text-rose-700 dark:text-rose-300 transition flex items-center justify-center gap-2 text-sm font-semibold">
+                        <i data-lucide="x-circle" class="w-5 h-5"></i>
+                        <span>Neumím</span>
+                    </button>
+                    <button id="mark-learned" class="flex-1 sm:flex-initial px-5 py-3 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/20 hover:bg-emerald-100 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 transition flex items-center justify-center gap-2 text-sm font-semibold">
+                        <i data-lucide="check-circle" class="w-5 h-5"></i>
+                        <span>Umím to</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Klávesové zkratky help -->
+            <div class="hidden sm:flex items-center gap-4 text-xs text-slate-400 mt-2">
+                <span><kbd class="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-800 rounded font-mono">Mezerník</kbd> : Otočit</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-800 rounded font-mono">← / →</kbd> : Předchozí / Následující</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-800 rounded font-mono">U</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-800 rounded font-mono">N</kbd> : Umím / Neumím</span>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer s přehledem a popisem -->
+    <footer class="bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 py-6 mt-8 transition-colors duration-200 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4">
+            <p>© 2026 Databázové Flashcards. Všech 207 otázek je uloženo lokálně a připraveno k okamžitému studiu offline.</p>
+        </div>
+    </footer>
+
+    <!-- JS Skript se všemi daty a logikou aplikace -->
+    <script>
+        // Kompletní databáze 207 otázek a odpovědí
+        const flashcardsData = [
+            { id: "Q1", category: "TEORIE", q: "Co je databáze?", a: "Uspořádaná kolekce dat, která je systematicky organizována pro snadné vyhledávání, ukládání, správu a aktualizaci. V praxi se tím často myslí i samotný software, který tuto kolekci spravuje." },
+            { id: "Q2", category: "TEORIE", q: "Co je DBMS?", a: "<strong>Database Management System</strong> (Systém řízení báze dat – SŘBD). Jedná se o softwarové rozhraní (např. Oracle, PostgreSQL, MySQL), které umožňuje uživatelům a aplikacím interagovat s databází, spravovat přístupová práva, zajišťovat konzistenci a manipulovat s daty." },
+            { id: "Q3", category: "TEORIE", q: "Jaký je rozdíl mezi daty a informací?", a: "<strong>Data</strong> jsou surová, neinterpretovaná fakta či hodnoty (např. číslo '250426').<br><strong>Informace</strong> je zpracovaný, interpretovaný a do kontextu zasazený údaj, který dává smysl (např. 'Datum narození klienta je 25. dubna 2026')." },
+            { id: "Q4", category: "TEORIE", q: "Co je tabulka v relační databázi?", a: "Základní struktura pro ukládání dat. Skládá se z definovaných sloupců (atributů) a řádků (záznamů / n-tic). Matematicky reprezentuje relaci." },
+            { id: "Q5", category: "TEORIE", q: "Co je řádek tabulky?", a: "Jednotlivý záznam v tabulce (v relační algebře <em>n-tice</em>). Představuje jeden konkrétní objekt či výskyt entity (např. jeden konkrétní zákazník s ID 42)." },
+            { id: "Q6", category: "TEORIE", q: "Co je sloupec tabulky?", a: "Atribut tabulky. Definuje vlastnost, kterou u všech záznamů uchováváme (např. jméno, rodné číslo, cena) a má pevně stanovený datový typ." },
+            { id: "Q7", category: "TEORIE", q: "Co je primární klíč?", a: "Unikátní identifikátor řádku v tabulce. <strong>Nesní obsahovat hodnotu NULL</strong> a žádné dva řádky v tabulce nesmí mít stejnou hodnotu primárního klíče." },
+            { id: "Q8", category: "TEORIE", q: "Co je cizí klíč?", a: "Sloupec (nebo kombinace sloupců), který odkazuje na primární (nebo unikátní) klíč v jiné tabulce (či stejné tabulce). Slouží k zajištění referenční integrity a provázání záznamů mezi sebou." },
+            { id: "Q9", category: "TEORIE", q: "Co je relační databáze?", a: "Databáze založená na relačním modelu (navrženém E. F. Coddem v r. 1970). Data jsou uložena v tabulkách (relacích), které jsou vzájemně propojeny vazbami pomocí klíčů." },
+            { id: "Q10", category: "SQL", q: "Co znamená SQL?", a: "<strong>Structured Query Language</strong> (Strukturovaný dotazovací jazyk). Standardizovaný deklarativní programovací jazyk používaný pro definování, správu, dotazování a manipulaci s daty v relačních databázích." },
+            { id: "Q11", category: "TEORIE", q: "Co je Oracle Database?", a: "Objektově-relační databázový systém (ORDBMS) vyvíjený společností Oracle Corporation. Patří mezi nejrobustnější, nejkomplexnější a nejrozšířenější enterprise databáze na světě." },
+            { id: "Q12", category: "TEORIE", q: "Co je schéma databáze?", a: "Logický kontejner nebo struktura, která seskupuje databázové objekty (tabulky, indexy, pohledy, procedury apod.) vlastněné jedním uživatelem. V mnoha systémech se termín schéma překrývá s pojmem uživatel." },
+            { id: "Q13", category: "TEORIE", q: "Co je databázová tabulka fakticky v praxi?", a: "Fyzicky se jedná o datový soubor na disku rozdělený do bloků, které obsahují binárně zakódovaná data záznamů. Logicky ji vnímáme jako dvourozměrnou mřížku tvořenou řádky a sloupci spravovanou SŘBD." },
+            { id: "Q14", category: "SQL", q: "Co je NULL?", a: "Speciální hodnota reprezentující <strong>neznámý, chybějící nebo neexistující údaj</strong>. NULL není nula, ani prázdný řetězec; vyjadřuje absenci jakékoliv hodnoty." },
+            { id: "Q15", category: "SQL", q: "Co znamená NOT NULL?", a: "Integritní omezení sloupce, které zakazuje, aby v daném sloupci byl uložen chybějící údaj (hodnota NULL). Sloupec pak musí vždy obsahovat platnou hodnotu." },
+            { id: "Q16", category: "SQL", q: "Co znamená UNIQUE?", a: "Omezení unikátnosti. Zaručuje, že se hodnota v daném sloupci (nebo skupině sloupců) nebude v tabulce opakovat. Na rozdíl od primárního klíče může v mnoha SŘBD sloupec UNIQUE obsahovat hodnoty NULL (i vícekrát)." },
+            { id: "Q17", category: "SQL", q: "Co znamená CHECK?", a: "Integritní omezení, které definuje logickou podmínku (např. <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>věk >= 18</code>), kterou musí každá vložená či aktualizovaná hodnota v daném sloupci splňovat." },
+            { id: "Q18", category: "SQL", q: "Co znamená DEFAULT?", a: "Definice výchozí hodnoty pro sloupec. Pokud při vkládání řádku (INSERT) hodnotu tohoto sloupce explicitně neuvedeme, databáze automaticky dosadí tuto přednastavenou hodnotu." },
+            { id: "Q19", category: "POKROCILE", q: "Co je index?", a: "Pomocná datová struktura (nejčastěji B-Strom neboli B-Tree) vytvořená nad vybranými sloupci tabulky. Výrazně urychluje vyhledávání záznamů (operace SELECT a klauzule WHERE) za cenu mírného zpomalení zápisů a dodatečného místa na disku." },
+            { id: "Q20", category: "POKROCILE", q: "Kdy index může škodit?", a: "Index zpomaluje operace zápisu (INSERT, UPDATE, DELETE), protože při každé změně dat se musí přepočítat i samotný index. Škodí tedy na tabulkách s obrovským množstvím zápisů a minimem čtení, nebo pokud je jich vytvořeno příliš mnoho." },
+            { id: "Q21", category: "SQL", q: "Co dělá příkaz SELECT?", a: "Základní příkaz jazyka SQL sloužící k dotazování a výběru dat z jedné či více tabulek." },
+            { id: "Q22", category: "SQL", q: "Co dělá klauzule FROM?", a: "Určuje zdrojovou tabulku (či tabulky, pohledy, poddotazy), ze kterých má příkaz SELECT čerpat data." },
+            { id: "Q23", category: "SQL", q: "Co dělá klauzule WHERE?", a: "Filtruje řádky na základě zadané logické podmínky. Do výsledku propustí pouze ty řádky, pro které je podmínka vyhodnocena jako TRUE." },
+            { id: "Q24", category: "SQL", q: "Co dělá ORDER BY?", a: "Řadí výslednou sadu řádků podle jednoho či více sloupců, buď vzestupně, nebo sestupně." },
+            { id: "Q25", category: "SQL", q: "Co znamená ASC a DESC?", a: "<strong>ASC</strong> (Ascending): Řazení vzestupně (od nejmenšího po největší, A-Z). Je to výchozí nastavení.<br><strong>DESC</strong> (Descending): Řazení sestupně (od největšího po nejmenší, Z-A)." },
+            { id: "Q26", category: "SQL", q: "Co dělá DISTINCT?", a: "Odstraňuje duplicitní řádky z výsledku dotazu. Zajistí, že se každá jedinečná kombinace hodnot ve výsledné sadě objeví pouze jednou." },
+            { id: "Q27", category: "SQL", q: "Co dělá operátor IN?", a: "Porovnává hodnotu s výčtem hodnot nebo s výsledkem poddotazu. Vrací TRUE, pokud se hodnota nachází v zadaném seznamu (např. <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>stav IN ('A', 'B', 'C')</code>)." },
+            { id: "Q28", category: "SQL", q: "Co dělá BETWEEN?", a: "Filtruje hodnoty v rámci uzavřeného intervalu (včetně hraničních hodnot). Zápis <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>sloupec BETWEEN a AND b</code> je ekvivalentní <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>sloupec >= a AND sloupec <= b</code>." },
+            { id: "Q29", category: "SQL", q: "Co dělá LIKE?", a: "Umožňuje vyhledávat textové řetězce na základě shody se vzorem (tzv. pattern matching) s využitím zástupných znaků." },
+            { id: "Q30", category: "SQL", q: "Jaké zástupné znaky používá LIKE?", a: "<strong>%</strong> (procento): reprezentuje libovolný počet znaků (i nula znaků).<br><strong>_</strong> (podtržítko): reprezentuje právě jeden libovolný znak." },
+            { id: "Q31", category: "SQL", q: "Co dělá IS NULL?", a: "Podmínka používaná k ověření, zda sloupec obsahuje chybějící hodnotu (NULL). Klasické porovnání <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>= NULL</code> nefunguje, protože cokoli porovnávané s NULL vrací neznámo (UNKNOWN)." },
+            { id: "Q32", category: "SQL", q: "Co dělá IS NOT NULL?", a: "Podmínka, která filtruje řádky, jež mají v daném sloupci vyplněnou jakoukoli konkrétní hodnotu (tedy hodnota není NULL)." },
+            { id: "Q33", category: "SQL", q: "Co je alias sloupce?", a: "Dočasné přejmenování sloupce ve výsledku dotazu (pomocí klíčového slova <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>AS</code>, které lze vynechat). Zlepšuje čitelnost výstupu." },
+            { id: "Q34", category: "SQL", q: "Co je alias tabulky?", a: "Dočasné zkrácení nebo přejmenování tabulky v klauzuli FROM (např. <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>zamestnanci z</code>). Zkracuje zápis při propojování tabulek a je nezbytný při provádění SELF JOIN." },
+            { id: "Q35", category: "SQL", q: "Jaké je logické pořadí vyhodnocení SELECTu?", a: "Přestože se píše jinak, databáze dotaz vyhodnocuje v tomto pořadí:<br>1. <strong>FROM</strong> (zdroje dat)<br>2. <strong>ON / JOIN</strong> (spojení)<br>3. <strong>WHERE</strong> (filtrace řádků)<br>4. <strong>GROUP BY</strong> (seskupování)<br>5. <strong>HAVING</strong> (filtrace skupin)<br>6. <strong>SELECT</strong> (výběr sloupců & výpočty)<br>7. <strong>DISTINCT</strong> (odstranění duplicit)<br>8. <strong>ORDER BY</strong> (řazení výsledku)" },
+            { id: "Q36", category: "SQL", q: "Co je agregace?", a: "Proces seskupení více řádků dat dohromady za účelem výpočtu jediné souhrnné hodnoty (např. celkový součet, průměr) pomocí agregačních funkcí." },
+            { id: "Q37", category: "SQL", q: "Co dělá COUNT?", a: "Agregační funkce, která vrací počet řádků. <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>COUNT(*)</code> spočítá všechny řádky, zatímco <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>COUNT(sloupec)</code> spočítá pouze řádky s nenulovou hodnotou v daném sloupci." },
+            { id: "Q38", category: "SQL", q: "Co dělá SUM?", a: "Agregační funkce, která sečte všechny číselné hodnoty v daném sloupci pro vybrané řádky. Hodnoty NULL ignoruje." },
+            { id: "Q39", category: "SQL", q: "Co dělá AVG?", a: "Agregační funkce, která vypočítá aritmetický průměr číselných hodnot ve sloupci. Hodnoty NULL jsou při výpočtu ignorovány (nepočítají se do součtu ani do jmenovatele)." },
+            { id: "Q40", category: "SQL", q: "Co dělá MIN a MAX?", a: "Agregační funkce. <strong>MIN</strong> vrací nejmenší (minimální) hodnotu ve sloupci, <strong>MAX</strong> vrací největší (maximální) hodnotu. Fungují pro čísla, texty i data." },
+            { id: "Q41", category: "SQL", q: "Co dělá GROUP BY?", a: "Seskupuje řádky, které mají shodné hodnoty v určených sloupcích, do souhrnných skupin. Používá se v kombinaci s agregačními funkcemi." },
+            { id: "Q42", category: "SQL", q: "Co dělá HAVING?", a: "Filtruje agregované skupiny vytvořené pomocí GROUP BY. Podmínka v HAVING se vyhodnocuje až <strong>po</strong> agregaci, proto může obsahovat agregační funkce (např. <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>HAVING COUNT(*) > 5</code>)." },
+            { id: "Q43", category: "SQL", q: "Jaký je rozdíl mezi WHERE a HAVING?", a: "<strong>WHERE</strong> filtruje jednotlivé řádky předtím, než dojde k seskupení (nesmí obsahovat agregační funkce).<br><strong>HAVING</strong> filtruje hotové agregované skupiny (vyhodnocuje se až po GROUP BY)." },
+            { id: "Q44", category: "SQL", q: "Co je JOIN?", a: "Operace sloužící k propojení dat ze dvou nebo více tabulek na základě společného sloupce (nejčastěji vazba primární - cizí klíč)." },
+            { id: "Q45", category: "SQL", q: "Co je INNER JOIN?", a: "Vnitřní spojení. Vrací pouze ty řádky z obou tabulek, které splňují spojovací podmínku (existuje pro ně shoda v obou tabulkách)." },
+            { id: "Q46", category: "SQL", q: "Co je LEFT JOIN?", a: "Levé vnější spojení. Vrací <strong>všechny řádky z levé tabulky</strong> a k nim odpovídající řádky z pravé tabulky. Pokud v pravé tabulce neexistuje shoda, doplní se za její sloupce hodnoty NULL." },
+            { id: "Q47", category: "SQL", q: "Co je RIGHT JOIN?", a: "Pravé vnější spojení. Vrací <strong>všechny řádky z pravé tabulky</strong> a k nim odpovídající řádky z levé tabulky. Pokud v levé tabulce neexistuje shoda, doplní se za její sloupce hodnoty NULL." },
+            { id: "Q48", category: "SQL", q: "Co je FULL OUTER JOIN?", a: "Plné vnější spojení. Kombinuje LEFT JOIN a RIGHT JOIN. Vrací všechny záznamy z obou tabulek. Pokud pro řádek neexistuje protějšek v druhé tabulce, jsou jeho sloupce vyplněny NULL." },
+            { id: "Q49", category: "SQL", q: "Co je CROSS JOIN?", a: "Kartézský součin tabulek. Spojí každý řádek první tabulky s každým řádkem druhé tabulky. Výsledný počet řádků je roven součinu počtu řádků obou tabulek (<code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>M * N</code>)." },
+            { id: "Q50", category: "SQL", q: "Co je SELF JOIN?", a: "Spojení tabulky se sebou samou. Používá se k modelování hierarchických vztahů v jedné tabulce (např. zaměstnanec odkazuje na svého nadřízeného, který je také v tabulce zaměstnanců). Vyžaduje definování aliasů pro odlišení." },
+            { id: "Q51", category: "SQL", q: "Kdy použít JOIN místo poddotazu?", a: "JOIN je obecně čitelnější pro složitější vazby a moderní optimalizátory ho dokážou velmi efektivně vykonat. JOIN použijeme vždy, když potřebujeme ve výsledném SELECTu zobrazit sloupce z obou propojovaných tabulek." },
+            { id: "Q52", category: "SQL", q: "Co je poddotaz?", a: "<strong>Subquery</strong>. Dotaz SELECT vložený uvnitř jiného SQL příkazu (SELECT, INSERT, UPDATE, DELETE). Může vracet jedinou hodnotu (skalární), jeden řádek, jeden sloupec nebo celou tabulku." },
+            { id: "Q53", category: "SQL", q: "Co je UNION?", a: "Množinové sjednocení. Spojí výsledky dvou SELECTů pod sebe a automaticky <strong>odstraní duplicitní řádky</strong> a výsledky seřadí." },
+            { id: "Q54", category: "SQL", q: "Co je UNION ALL?", a: "Spojí výsledky dvou SELECTů pod sebe, ale na rozdíl od UNION <strong>ponechává duplicity</strong> a neprovádí řazení. Je výrazně rychlejší než čisté UNION." },
+            { id: "Q55", category: "SQL", q: "Co je INTERSECT?", a: "Množinový průnik. Vrací pouze řádky, které se vyskytují ve výsledcích <strong>obou</strong> dotazů současně." },
+            { id: "Q56", category: "SQL", q: "Co je MINUS v Oracle?", a: "Množinový rozdíl (v jiných databázích často jako <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>EXCEPT</code>). Vrací řádky z prvního dotazu, které se zároveň nevyskytují ve výsledku druhého dotazu." },
+            { id: "Q57", category: "TEORIE", q: "Co je selekce v relační algebře?", a: "Operace výběru řádků z relace (tabulky), které splňují určitou podmínku. Jedná se o horizontální omezení tabulky (odpovídá klauzuli WHERE v SQL)." },
+            { id: "Q58", category: "TEORIE", q: "Co je projekce v relační algebře?", a: "Operace výběru konkrétních sloupců z relace (tabulky). Jedná se o vertikální omezení tabulky (odpovídá výčtu sloupců v klauzuli SELECT)." },
+            { id: "Q59", category: "TEORIE", q: "Jaký je rozdíl mezi selekcí a projekcí?", a: "<strong>Selekce</strong> filtruje řádky (výška tabulky se zmenšuje).<br><strong>Projekce</strong> filtruje sloupce (šířka tabulky se zmenšuje)." },
+            { id: "Q60", category: "TEORIE", q: "Co je kartézský součin?", a: "Matematická operace nad dvěma množinami/relacemi. Výsledkem je množina všech uspořádaných dvojic prvků. V SQL jí odpovídá CROSS JOIN." },
+            { id: "Q61", category: "SQL", q: "Co je DDL?", a: "<strong>Data Definition Language</strong> (Jazyk pro definici dat). Slouží k vytváření a úpravě struktury databázových objektů. Příklady: <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>CREATE</code>, <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>ALTER</code>, <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>DROP</code>, <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>TRUNCATE</code>." },
+            { id: "Q62", category: "SQL", q: "Co je DML?", a: "<strong>Data Manipulation Language</strong> (Jazyk pro manipulaci s daty). Slouží k práci se samotnými daty uvnitř tabulek. Příklady: <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>SELECT</code>, <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>INSERT</code>, <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>UPDATE</code>, <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>DELETE</code>." },
+            { id: "Q63", category: "SQL", q: "Co je TCL?", a: "<strong>Transaction Control Language</strong> (Jazyk pro řízení transakcí). Slouží ke správě změn provedených pomocí DML příkazů. Příklady: <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>COMMIT</code>, <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>ROLLBACK</code>, <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>SAVEPOINT</code>." },
+            { id: "Q64", category: "SQL", q: "Co je DCL?", a: "<strong>Data Control Language</strong> (Jazyk pro řízení dat). Slouží k nastavení přístupových práv a oprávnění uživatelů. Příklady: <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>GRANT</code> (udělení oprávnění), <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>REVOKE</code> (odebrání)." },
+            { id: "Q65", category: "SQL", q: "Co dělá CREATE TABLE?", a: "Ddl příkaz, který vytvoří novou tabulku v databázi, definuje její sloupce, jejich datové typy a integritní omezení." },
+            { id: "Q66", category: "SQL", q: "Co dělá ALTER TABLE?", a: "DDL příkaz sloužící k modifikaci struktury existující tabulky (např. přidání sloupce, smazání sloupce, změna datového typu nebo přidání integritního omezení)." },
+            { id: "Q67", category: "SQL", q: "Co dělá příkaz ALTER TABLE, někdy v poznámkách zkracovaný jako AT?", a: "Představuje totéž co ALTER TABLE (zkratka se užívá pouze v neformálním zápisu/poznámkách pro úsporu místa). Mění strukturu tabulky za běhu." },
+            { id: "Q68", category: "SQL", q: "Co dělá DROP TABLE?", a: "DDL příkaz, který <strong>trvale smaže celou tabulku</strong> z databáze, a to včetně její struktury, všech dat, indexů a vazeb." },
+            { id: "Q69", category: "SQL", q: "Co dělá TRUNCATE TABLE?", a: "DDL příkaz, který bleskově <strong>odstraní všechny řádky z tabulky</strong>. Na rozdíl od DELETE neuvolňuje prostor postupně řádek po řádku, nezapisuje smazání do undo/redo logů pro každý řádek zvlášť, a proto jej nelze vrátit zpět pomocí ROLLBACK." },
+            { id: "Q70", category: "SQL", q: "Co dělá DELETE?", a: "DML příkaz používaný k odstranění jednoho či více řádků z tabulky na základě podmínky v klauzuli WHERE. Tuto operaci lze vrátit zpět (ROLLBACK)." },
+            { id: "Q71", category: "SQL", q: "Jaký je rozdíl mezi DELETE a TRUNCATE?", a: "<strong>DELETE</strong> je DML příkaz, maže řádky selektivně (přes WHERE), generuje hodně undo/redo dat a lze ho vrátit zpět (ROLLBACK).<br><strong>TRUNCATE</strong> je DDL příkaz, maže celou tabulku naráz, negeneruje undo záznamy, je extrémně rychlý a nelze ho vrátit (ROLLBACK)." },
+            { id: "Q72", category: "SQL", q: "Co dělá INSERT?", a: "DML příkaz, který vloží jeden nebo více nových řádků do tabulky." },
+            { id: "Q73", category: "SQL", q: "Co dělá UPDATE?", a: "DML příkaz používaný k modifikaci (změně) stávajících hodnot v jednom či více sloupcích u vybraných řádků tabulky." },
+            { id: "Q74", category: "SQL", q: "Proč je nebezpečný UPDATE bez WHERE?", a: "Pokud v příkazu UPDATE vynecháte klauzuli WHERE, databáze provede změnu u <strong>všech řádků v tabulce</strong>, což může vést k masivnímu poškození nebo ztrátě konzistence dat." },
+            { id: "Q75", category: "SQL", q: "Proč je nebezpečný DELETE bez WHERE?", a: "Pokud v příkazu DELETE vynecháte klauzuli WHERE, dojde ke <strong>smazání úplně všech záznamů</strong> v tabulce, přičemž struktura tabulky zůstane prázdná." },
+            { id: "Q76", category: "TEORIE", q: "Co je referenční integrita?", a: "Stav databáze, kdy jsou všechny vazby mezi tabulkami validní. Zajišťuje, že hodnota cizího klíče musí vždy odkazovat na existující řádek s odpovídajícím primárním klíčem v mateřské tabulce (nebo musí být NULL)." },
+            { id: "Q77", category: "TEORIE", q: "Co znamená ON DELETE CASCADE?", a: "Pravidlo referenční integrity: Pokud dojde ke smazání řádku v mateřské tabulce, automaticky se <strong>smažou i všechny závislé řádky</strong> v dceřiných tabulkách odkazující se na něj přes cizí klíč." },
+            { id: "Q78", category: "TEORIE", q: "Co znamená ON DELETE SET NULL?", a: "Pravidlo referenční integrity: Pokud dojde ke smazání řádku v mateřské tabulce, v dceřiných tabulkách se hodnoty cizího klíče u závislých řádků <strong>přenastaví na NULL</strong>." },
+            { id: "Q79", category: "PLSQL", q: "Co je sekvence v Oracle?", a: "Nezávislý databázový objekt sloužící ke generování jedinečných po sobě jdoucích čísel (zpravidla pro účely primárních klíčů). Volá se metodami <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>.NEXTVAL</code> a <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>.CURRVAL</code>." },
+            { id: "Q80", category: "PLSQL", q: "Co je synonymum v Oracle?", a: "Alternativní název (alias) pro jiný databázový objekt (např. tabulku, pohled, proceduru). Používá se pro zjednodušení zápisu (např. skrytí názvu schématu) nebo zabezpečení." },
+            { id: "Q81", category: "POKROCILE", q: "Co je transakce?", a: "Nedělitelná skupina SQL příkazů (DML), které se vůči databázi provedou buď jako jeden celistvý krok (všechny úspěšně), nebo se neprovede žádný z nich." },
+            { id: "Q82", category: "POKROCILE", q: "Co dělá COMMIT?", a: "TCL příkaz, který <strong>definitivně potvrdí</strong> a uloží veškeré změny provedené v rámci aktuální transakce do databáze. Od tohoto momentu jsou změny viditelné pro ostatní uživatele." },
+            { id: "Q83", category: "POKROCILE", q: "Co dělá ROLLBACK?", a: "TCL příkaz, který <strong>zruší všechny neuložené změny</strong> provedené v aktuální transakci od jejího spuštění nebo od posledního COMMITu/SAVEPOINTu a vrátí databázi do původního stavu." },
+            { id: "Q84", category: "POKROCILE", q: "Co je SAVEPOINT?", a: "Záchytný bod uvnitř transakce. Umožňuje vrátit zpět (ROLLBACK) pouze část transakce k tomuto konkrétnímu bodu, místo rušení celé transakce." },
+            { id: "Q85", category: "POKROCILE", q: "Co je ACID?", a: "Sada čtyř klíčových vlastností garantujících spolehlivé zpracování databázových transakcí:<br><strong>A</strong>tomicita (Nedělitelnost)<br><strong>C</strong>onzistence (Konzistentnost)<br><strong>I</strong>zolovanost (Izolace)<br><strong>D</strong>urabilita (Trvalost)" },
+            { id: "Q86", category: "POKROCILE", q: "Co znamená atomicita?", a: "Pravidlo transakce 'všechno nebo nic'. Transakce se buď úspěšně provede celá (COMMIT), nebo se v případě jakékoliv chyby zcela stornuje (ROLLBACK)." },
+            { id: "Q87", category: "POKROCILE", q: "Co znamená konzistence v ACID?", a: "Transakce musí převést databázi z jednoho platného (konzistentního) stavu do druhého. Nesmí porušit žádná integritní omezení ani byznys pravidla." },
+            { id: "Q88", category: "POKROCILE", q: "Co znamená izolace v ACID?", a: "Zaručuje, že souběžně běžící transakce se navzájem neovlivňují a nevidí své neprovedené (necommitované) změny. Výsledek paralelního běhu by měl být stejný, jako kdyby běžely postupně za sebou." },
+            { id: "Q89", category: "POKROCILE", q: "Co znamená trvalost v ACID?", a: "<strong>Durability</strong>. Jakmile je transakce úspěšně potvrzena (COMMIT), její změny jsou trvale zapsány na disk a nesmí dojít k jejich ztrátě ani při náhlém výpadku proudu či havárii systému." },
+            { id: "Q90", category: "POKROCILE", q: "Co je deadlock?", a: "Uváznutí (mrtvý bod). Stav, kdy dvě nebo více transakcí navzájem čekají na uvolnění zámků na datech, které drží ta druhá. Žádná transakce nemůže pokračovat dál. SŘBD tento stav obvykle detekuje a jednu z transakcí nuceně ukončí (rollbackuje)." },
+            { id: "Q91", category: "SQL", q: "Co je view neboli pohled?", a: "Virtuální tabulka definovaná uloženým SQL dotazem SELECT. Neobsahuje vlastní fyzická data (s výjimkou materializovaných pohledů), při každém dotazu na view se na pozadí spustí definovaný SELECT nad zdrojovými tabulkami." },
+            { id: "Q92", category: "SQL", q: "Proč používat view?", a: "1. <strong>Zjednodušení složitých dotazů</strong> (člověk nemusí stále psát složité JOINy).<br>2. <strong>Zabezpečení</strong> (uživateli dáme přístup jen k pohledu s vybranými sloupci, ne k celé tabulce).<br>3. <strong>Nezávislost dat</strong> (při změně struktury zdrojových tabulek stačí upravit definici view)." },
+            { id: "Q93", category: "SQL", q: "Může view obsahovat JOIN?", a: "Ano, pohled (view) může obsahovat libovolně složité spojení (JOIN) více tabulek, poddotazy, agregace i matematické operace." },
+            { id: "Q94", category: "POKROCILE", q: "Co je materialized view?", a: "Materializovaný pohled. Na rozdíl od běžného view <strong>fyzicky ukládá výsledná data dotazu na disk</strong>. Používá se pro rychlé čtení v datových skladech. Data se musí periodicky obnovovat (refreshovat), protože neodrážejí okamžité změny ve zdrojových tabulkách automaticky." },
+            { id: "Q95", category: "PLSQL", q: "Co je trigger?", a: "Spoušť. Speciální typ uložené procedury, která se <strong>automaticky spustí (aktivuje)</strong> jako reakce na konkrétní událost v databázi (např. před/po provedení INSERT, UPDATE, DELETE nad tabulkou)." },
+            { id: "Q96", category: "PLSQL", q: "K čemu je trigger prakticky dobrý?", a: "1. K automatickému generování primárních klíčů ze sekvencí.<br>2. K zápisu do auditních žurnálů (historie změn).<br>3. K vynucení komplexních integritních pravidel, která nelze vyjádřit pomocí CHECK omezení." },
+            { id: "Q97", category: "PLSQL", q: "Co je databázová funkce?", a: "Uložený podprogram v databázi, který provede výpočet a <strong>vždy vrací právě jednu hodnotu</strong> (pomocí příkazu <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>RETURN</code>). Lze ji volat přímo uvnitř SQL dotazů (např. v SELECTu)." },
+            { id: "Q98", category: "PLSQL", q: "Jaký je rozdíl mezi funkcí a procedurou?", a: "<strong>Funkce</strong> musí vracet hodnotu a lze ji volat přímo v SQL příkazu.<br><strong>Procedura</strong> nevrací hodnotu přímo přes RETURN (může vracet více hodnot přes OUT parametry) a nelze ji volat přímo v běžném SQL dotazu (musí se volat samostatně v PL/SQL bloku)." },
+            { id: "Q99", category: "PLSQL", q: "Co je balíček (package) v Oracle?", a: "Schématický objekt, který seskupuje logicky související PL/SQL typy, proměnné, konstanty, procedury a funkce. Skládá se ze dvou částí: specifikace (hlavička / veřejné rozhraní) a tělo (implementace)." },
+            { id: "Q100", category: "PLSQL", q: "Co dělá NVL v Oracle?", a: "Funkce nahrazující hodnotu NULL. Syntaxe: <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>NVL(vyraz, nahrada)</code>. Pokud je <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>vyraz</code> roven NULL, funkce vrátí hodnotu <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>nahrada</code>, jinak vrátí původní <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>vyraz</code>." },
+            { id: "Q101", category: "SQL", q: "Co dělá COALESCE?", a: "Standardní SQL funkce, která přijímá libovolný počet argumentů a vrací <strong>první ne-NULL hodnotu</strong> ze seznamu. Pokud jsou všechny hodnoty NULL, vrátí NULL." },
+            { id: "Q102", category: "SQL", q: "Co dělá LISTAGG?", a: "Agregační funkce v Oracle, která spojuje (zřetězuje) textové hodnoty z více řádků do jednoho jediného řetězce odděleného specifikovaným znakem (např. čárkou)." },
+            { id: "Q103", category: "SQL", q: "Kde se LISTAGG používá prakticky?", a: "Typicky při tvorbě reportů, když chceme vypsat seznam položek náležících k jednomu nadřazenému záznamu do jedné buňky (např. u objednávky vypsat všechny zakoupené produkty jako text: 'Chleba, Máslo, Mléko')." },
+            { id: "Q104", category: "TEORIE", q: "Co je ERD diagram?", a: "<strong>Entity-Relationship Diagram</strong>. Grafický model sloužící k návrhu konceptuální struktury databáze. Zobrazuje entity (reálné objekty), jejich atributy (vlastnosti) a vztahy (vazby) mezi nimi." },
+            { id: "Q105", category: "TEORIE", q: "Co je entita v ERD?", a: "Reálný objekt, osoba, koncept nebo událost, o které chceme v databázi ukládat data (např. Zákazník, Faktura, Auto). V diagramu se značí obdélníkem." },
+            { id: "Q106", category: "TEORIE", q: "Co je atribut v ERD?", a: "Vlastnost charakterizující danou entitu (např. entita Zákazník má atributy: jméno, příjmení, email)." },
+            { id: "Q107", category: "TEORIE", q: "Co je vztah v ERD?", a: "Logická vazba mezi dvěma nebo více entitami (např. vztah mezi entitou 'Zákazník' a entitou 'Objednávka' vyjadřující, že zákazník vytváří objednávku)." },
+            { id: "Q108", category: "TEORIE", q: "Co znamená kardinalita 1:1?", a: "Vztah, kde jeden výskyt entity A je propojen s právě jedním výskytem entity B (např. Člověk a jeho Občanský průkaz)." },
+            { id: "Q109", category: "TEORIE", q: "Co znamená kardinalita 1:N?", a: "Vztah, kde jeden výskyt entity A může být propojen s libovolným množstvím výskytů entity B, ale výskyt entity B patří pouze pod jeden výskyt entity A (např. Oddělení a jeho Zaměstnanci)." },
+            { id: "Q110", category: "TEORIE", q: "Co znamená kardinalita M:N?", a: "Vztah, kde jeden výskyt entity A může být spojen s více výskyty entity B a naopak (např. Student a Předmět – student navštěvuje více předmětů, předmět má více studentů)." },
+            { id: "Q111", category: "TEORIE", q: "Jak se převádí M:N do relační databáze?", a: "Relační databáze neumí přímý vztah M:N naimplementovat. Musí se rozbít na dvě vazby 1:N pomocí <strong>spojovací (asociační) tabulky</strong>, která obsahuje cizí klíče odkazující na obě původní tabulky. Tyto cizí klíče často tvoří složený primární klíč spojovací tabulky." },
+            { id: "Q112", category: "TEORIE", q: "Jaká jsou 4 základní pravidla pro ERD diagram?", a: "1. Každá entita musí mít unikátní název.<br>2. Každá entita musí mít definovaný jednoznačný identifikátor (UID / primární klíč).<br>3. Nesmí docházet k redundanci (stejný atribut na více místech).<br>4. Všechny vztahy musí mít správně definovanou kardinalitu (násobnost) a volitelnost (parcialitu)." },
+            { id: "Q113", category: "TEORIE", q: "Co je normalizace?", a: "Systematický proces navrhování schématu databáze s cílem minimalizovat redundanci (nadbytečnost) dat a eliminovat anomálie při vkládání, aktualizaci a mazání dat (DML operacích)." },
+            { id: "Q114", category: "TEORIE", q: "Co řeší 1. normální forma?", a: "<strong>1NF</strong> vyžaduje, aby všechny atributy (hodnoty v buňkách) byly <strong>atomické</strong> (nedělitelné) a tabulka neobsahovala opakující se skupiny sloupců nebo vícehodnotové atributy." },
+            { id: "Q115", category: "TEORIE", q: "Co řeší 2. normální forma?", a: "<strong>2NF</strong> vyžaduje, aby tabulka splňovala 1NF a zároveň aby všechny neklíčové sloupce byly <strong>plně závislé na celém primárním klíči</strong> (řeší se u složených primárních klíčů; odstraňuje se částečná závislost)." },
+            { id: "Q116", category: "TEORIE", q: "Co řeší 3. normální forma?", a: "<strong>3NF</strong> vyžaduje, aby tabulka splňovala 2NF a zároveň žádný neklíčový sloupec nebyl <strong>tranzitivně závislý</strong> na primárním klíči (neklíčové sloupce nesmí záviset na jiných neklíčových sloupcích)." },
+            { id: "Q117", category: "TEORIE", q: "Co je NoSQL databáze?", a: "<strong>Not Only SQL</strong>. Nestrukturované nebo polostrukturované databáze určené pro ukládání dat mimo tradiční tabulkový relační model. Patří sem databáze dokumentové (MongoDB), klíč-hodnota (Redis), sloupcové (Cassandra) či grafové (Neo4j)." },
+            { id: "Q118", category: "TEORIE", q: "Kdy se hodí SQL databáze oproti NoSQL?", a: "SQL se hodí, když máme pevně definovanou strukturu dat, vyžadujeme silnou konzistenci dat (transakce, ACID), složité analytické dotazy a vazby mezi entitami." },
+            { id: "Q119", category: "TEORIE", q: "Kdy se hodí NoSQL oproti SQL?", a: "NoSQL se hodí pro ukládání nestrukturovaných či měnících se dat (např. JSON dokumenty), extrémní horizontální škálování na stovky serverů, rychlé zápisy/čtení jednoduchých klíčů a real-time analýzu velkých objemů dat (Big Data)." },
+            { id: "Q120", category: "TEORIE", q: "Co je relační algebra?", a: "Formální matematický dotazovací jazyk pro relační model dat. Operuje nad relacemi (tabulkami) a produkuje opět relace. Tvoří teoretický základ pro fungování jazyka SQL." },
+            { id: "Q121", category: "TEORIE", q: "Jak se značí selekce v relační algebře?", a: "Značí se řeckým písmenem sigma: <strong>$\sigma_{podmínka}(Relace)$</strong>." },
+            { id: "Q122", category: "TEORIE", q: "Jak se značí projekce v relační algebře?", a: "Značí se řeckým písmenem pí: <strong>$\pi_{sloupce}(Relace)$</strong>." },
+            { id: "Q123", category: "TEORIE", q: "Co je přejmenování v relační algebře?", a: "Operace, která mění názvy atributů (sloupců) relace nebo relaci samotnou. Značí se řeckým písmenem ró: <strong>$\rho_{nový\_název}(Relace)$</strong>." },
+            { id: "Q124", category: "TEORIE", q: "Co je theta join?", a: "Obecné spojení dvou relací na základě libovolné porovnávací podmínky $\theta$ (např. $<$, $\le$, $=$, $>$, $\ge$). Značí se symbolem mašličky s indexem podmínky: $R \bowtie_{\theta} S$." },
+            { id: "Q125", category: "TEORIE", q: "Co je equi join?", a: "Specifický případ theta joinu, kde spojovací podmínkou $\theta$ je výhradně <strong>rovnost</strong> ($=$) mezi porovnávanými atributy." },
+            { id: "Q126", category: "TEORIE", q: "Co je natural join?", a: "Přirozené spojení relací. Automaticky spojí dvě relace přes všechny sloupce, které mají v obou relacích <strong>shodný název</strong>. Ve výsledku se tyto duplicitní sloupce sloučí do jednoho." },
+            { id: "Q127", category: "TEORIE", q: "Co je rozdíl relací v relační algebře?", a: "Množinová operace ($R - S$). Výsledkem je relace obsahující všechny n-tice (řádky), které jsou v relaci $R$, ale nejsou v relaci $S$. Obě relace musí být kompatibilní (mít stejné sloupce)." },
+            { id: "Q128", category: "TEORIE", q: "Co je sjednocení relací v relační algebře?", a: "Množinová operace ($R \cup S$). Výsledkem je relace obsahující n-tice, které jsou v relaci $R$, v relaci $S$, nebo v obou. Relace musí mít stejné atributy." },
+            { id: "Q129", category: "TEORIE", q: "Co musí platit pro UNION, INTERSECT a MINUS?", a: "Dotazy musí být tzv. <strong>unijně kompatibilní</strong>: musí vracet stejný počet sloupců a odpovídající si sloupce musí mít stejný nebo kompatibilní datový typ." },
+            { id: "Q130", category: "TEORIE", q: "Co je integritní omezení?", a: "Pravidlo definované nad strukturou databáze, které hlídá správnost a konzistenci dat a zabraňuje vložení nekorektních údajů." },
+            { id: "Q131", category: "TEORIE", q: "Co je doménová integrita?", a: "Zajišťuje, že hodnoty v daném sloupci musí spadat do povoleného rozsahu hodnot definovaného datovým typem, délkou, nebo CHECK omezením." },
+            { id: "Q132", category: "TEORIE", q: "Co je entitní integrita?", a: "Pravidlo, které říká, že každá tabulka musí mít primární klíč a že žádná část tohoto primárního klíče <strong>nesmí být NULL</strong>." },
+            { id: "Q133", category: "TEORIE", q: "Co je složený primární klíč?", a: "Primární klíč složený ze dvou nebo více sloupců. Unikátnost je definována jejich vzájemnou kombinací (např. ve spojovací tabulce)." },
+            { id: "Q134", category: "TEORIE", q: "Co je kandidátní klíč?", a: "Sloupec nebo skupina sloupců, které splňují vlastnosti primárního klíče (jsou unikátní a nenulové) a mohou se jím stát. Z těchto kandidátů se vybere jeden, který bude primárním klíčem." },
+            { id: "Q135", category: "TEORIE", q: "Co je alternativní klíč?", a: "Kandidátní klíč, který <strong>nebyl zvolen</strong> jako primární klíč. Obvykle je v tabulce ošetřen omezením UNIQUE." },
+            { id: "Q136", category: "TEORIE", q: "Co je umělý neboli surrogate klíč?", a: "Bez významový primární klíč vytvořený uměle (např. automaticky generované číslo ID, sekvence nebo UUID), který nemá žádnou vazbu na reálná data záznamu." },
+            { id: "Q137", category: "TEORIE", q: "Co je přirozený klíč?", a: "Primární klíč vytvořený ze sloupce, který reálně existuje v reálném světě a přirozeně identifikuje entitu (např. rodné číslo, VIN kód auta, ISBN knihy)." },
+            { id: "Q138", category: "TEORIE", q: "Jaký je rozdíl mezi primárním a unikátním klíčem?", a: "<strong>Primární klíč</strong> může být v tabulce jen jeden a nesmí obsahovat NULL.<br><strong>Unikátní klíč (UNIQUE)</strong> může být v tabulce vícekrát a může (podle SŘBD) obsahovat hodnoty NULL." },
+            { id: "Q139", category: "TEORIE", q: "Co je datový typ?", a: "Atribut sloupce, který určuje, jaký druh dat se v něm smí uchovávat (např. celé číslo, řetězec, datum) a kolik místa v paměti zabere." },
+            { id: "Q140", category: "PLSQL", q: "Jaký je rozdíl mezi CHAR a VARCHAR2 v Oracle?", a: "<strong>CHAR(N)</strong>: Fixní délka. Pokud vložíte kratší text, doplní se mezerami do délky N.<br><strong>VARCHAR2(N)</strong>: Variabilní délka. Ukládá jen skutečnou délku textu, neplýtvá místem." },
+            { id: "Q141", category: "PLSQL", q: "Co je NUMBER v Oracle?", a: "Univerzální číselný datový typ v Oracle. Lze definovat jako <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>NUMBER(p, s)</code>, kde <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>p</code> je preciznost (celkový počet číslic) a <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>s</code> je měřítko (počet míst za desetinnou čárkou)." },
+            { id: "Q142", category: "PLSQL", q: "Co je DATE v Oracle?", a: "Datový typ, který v Oracle ukládá jak <strong>datum</strong> (rok, měsíc, den), tak i <strong>čas</strong> (hodiny, minuty, sekundy) s přesností na 1 sekundu." },
+            { id: "Q143", category: "PLSQL", q: "Co je TIMESTAMP v Oracle?", a: "Rozšíření datového typu DATE. Ukládá datum a čas s přesností na zlomky sekund (výchozí je na 6 desetinných míst, tj. mikrosekundy)." },
+            { id: "Q144", category: "PLSQL", q: "Co je dual tabulka v Oracle?", a: "Speciální jednorádková a jednosloupcová systémová tabulka v Oracle. Používá se pro vyhodnocování výrazů, které se nevztahují k žádné reálné tabulce (např. <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>SELECT SYSDATE FROM DUAL;</code>)." },
+            { id: "Q145", category: "PLSQL", q: "Co je PL/SQL?", a: "<strong>Procedural Language/SQL</strong>. Proprietární rozšíření jazyka SQL od společnosti Oracle. Přidává do SQL procedurální prvky jako proměnné, podmínky (IF-THEN), cykly, kurzory a ošetření výjimek." },
+            { id: "Q146", category: "PLSQL", q: "Jaký je základní blok PL/SQL?", a: "Základní jednotkou je tzv. <strong>anonymní blok</strong>, který se skládá z částí:<br><code class='font-mono text-xs'>DECLARE<br>BEGIN<br>EXCEPTION<br>END;</code>" },
+            { id: "Q147", category: "PLSQL", q: "K čemu slouží DECLARE v PL/SQL?", a: "Nepovinná sekce na začátku PL/SQL bloku, která slouží k deklaraci (definování) proměnných, konstant, kurzorů nebo uživatelských typů." },
+            { id: "Q148", category: "PLSQL", q: "K čemu slouží BEGIN v PL/SQL?", a: "Povinná sekce označující začátek provádění samotného výkonného kódu (algoritmu, SQL příkazů a řídicích struktur)." },
+            { id: "Q149", category: "PLSQL", q: "K čemu slouží EXCEPTION v PL/SQL?", a: "Nepovinná sekce na konci bloku vyhrazená pro zachycení a ošetření běhových chyb (výjimek) vzniklých v sekci BEGIN." },
+            { id: "Q150", category: "PLSQL", q: "K čemu slouží END v PL/SQL?", a: "Povinné klíčové slovo, které uzavírá vykonávanou část a definuje konec celého PL/SQL bloku." },
+            { id: "Q151", category: "PLSQL", q: "Co je proměnná v PL/SQL?", a: "Pojmenované paměťové místo určitého datového typu, do kterého lze v průběhu běhu programu ukládat a měnit hodnoty." },
+            { id: "Q152", category: "PLSQL", q: "Co je konstanta v PL/SQL?", a: "Proměnná, jejíž hodnota musí být přiřazena ihned při deklaraci (pomocí klíčového slova <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>CONSTANT</code>) a během běhu programu ji již nelze změnit." },
+            { id: "Q153", category: "PLSQL", q: "Co znamená %TYPE v PL/SQL?", a: "Atribut sloužící k dynamickému odvození datového typu proměnné podle typu konkrétního sloupce v tabulce (např. <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>v_jmeno zamestnanci.jmeno%TYPE</code>)." },
+            { id: "Q154", category: "PLSQL", q: "Co znamená %ROWTYPE v PL/SQL?", a: "Atribut sloužící k deklaraci strukturované proměnné (záznamu), která odpovídá celé struktuře řádku v dané tabulce. Obsahuje všechny sloupce tabulky." },
+            { id: "Q155", category: "PLSQL", q: "Co je SELECT INTO v PL/SQL?", a: "Příkaz sloužící k načtení hodnot z databáze a jejich uložení do PL/SQL proměnných. <strong>Musí vrátit právě jeden řádek</strong>." },
+            { id: "Q156", category: "PLSQL", q: "Co se stane, když SELECT INTO nevrátí žádný řádek?", a: "Došlo k vyvolání standardní běhové výjimky <strong>NO_DATA_FOUND</strong> a provádění programu se přeruší (přejde do sekce EXCEPTION)." },
+            { id: "Q157", category: "PLSQL", q: "Co se stane, když SELECT INTO vrátí více řádků?", a: "Došlo k vyvolání standardní běhové výjimky <strong>TOO_MANY_ROWS</strong> a program přejde do sekce EXCEPTION." },
+            { id: "Q158", category: "PLSQL", q: "Co je IF v PL/SQL?", a: "Podmíněný příkaz umožňující větvení programu na základě logické podmínky (<code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>IF ... THEN ... ELSIF ... ELSE ... END IF;</code>)." },
+            { id: "Q159", category: "SQL", q: "Co je CASE v PL/SQL nebo SQL?", a: "Rozhodovací struktura pro větvení. V SQL se chová jako výraz (vrací hodnotu v SELECTu), v PL/SQL se může chovat jako samostatný řídicí příkaz." },
+            { id: "Q160", category: "PLSQL", q: "Jaké typy cyklů existují v PL/SQL?", a: "1. Základní cyklus (<code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>LOOP ... END LOOP;</code> s EXIT WHEN)<br>2. Cyklus s podmínkou na začátku (<code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>WHILE ... LOOP ... END LOOP;</code>)<br>3. Číselný cyklus (<code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>FOR i IN ... LOOP ... END LOOP;</code>)<br>4. Kurzorem řízený cyklus (Cursor FOR Loop)" },
+            { id: "Q161", category: "PLSQL", q: "Co je kurzor v PL/SQL?", a: "Ukazatel na privátní paměťovou oblast (SQL Work Area) alokovanou serverem Oracle pro zpracování SQL dotazu, který vrací více než jeden řádek. Umožňuje procházet výsledky řádek po řádku." },
+            { id: "Q162", category: "PLSQL", q: "Jaký je rozdíl mezi implicitním a explicitním kurzorem?", a: "<strong>Implicitní</strong>: Vytváří se automaticky pro všechny DML příkazy (včetně SELECT INTO).<br><strong>Explicitní</strong>: Musí být programátorem výslovně nadeklarován, otevřen (<code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>OPEN</code>), načten (<code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>FETCH</code>) a uzavřen (<code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>CLOSE</code>)." },
+            { id: "Q163", category: "PLSQL", q: "Co je cursor FOR loop?", a: "Elegantní konstrukce cyklu FOR, která automaticky otevře explicitní kurzor, prochází řádek po řádku, načítá data do implicitně deklarované proměnné a na konci kurzor automaticky uzavře." },
+            { id: "Q164", category: "PLSQL", q: "Co je výjimka v PL/SQL?", a: "Běhová chyba (Exception), která nastane během provádění programu. Může být předdefinovaná systémem (např. dělení nulou, chybějící data) nebo definovaná uživatelem." },
+            { id: "Q165", category: "PLSQL", q: "Co je NO_DATA_FOUND?", a: "Předdefinovaná systémová výjimka vyvolaná, když SELECT INTO nenajde žádný záznam splňující zadanou podmínku." },
+            { id: "Q166", category: "PLSQL", q: "Co je TOO_MANY_ROWS?", a: "Předdefinovaná systémová výjimka vyvolaná, když SELECT INTO vrátí více než jeden řádek." },
+            { id: "Q167", category: "PLSQL", q: "Co je OTHERS v části EXCEPTION?", a: "Univerzální zachytávač výjimek (blok <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>WHEN OTHERS THEN</code>). Zachytí jakoukoli chybu, která nebyla explicitně ošetřena v předchozích blocích WHEN." },
+            { id: "Q168", category: "PLSQL", q: "Co dělá RAISE v PL/SQL?", a: "Příkaz, který slouží k explicitnímu (ručnímu) vyvolání konkrétní výjimky v kódu." },
+            { id: "Q169", category: "PLSQL", q: "Co dělá RAISE_APPLICATION_ERROR?", a: "Procedura umožňující vývojáři vyvolat vlastní chybovou zprávu s kódem chyby v rozsahu -20000 až -20999 a vlastním textovým popisem." },
+            { id: "Q170", category: "PLSQL", q: "Co je uložená procedura?", a: "Pojmenovaný blok PL/SQL kódu uložený přímo v databázi, který lze opakovaně spouštět, přijímá parametry a provádí databázové operace." },
+            { id: "Q171", category: "PLSQL", q: "Co je uložená funkce?", a: "Pojmenovaný blok kódu s návratovou hodnotou, uložený v databázi, který lze volat v SQL nebo PL/SQL kódu." },
+            { id: "Q172", category: "PLSQL", q: "Jaké režimy parametrů existují v PL/SQL?", a: "Existují tři režimy předávání parametrů podprogramům: <strong>IN</strong>, <strong>OUT</strong> a <strong>IN OUT</strong>." },
+            { id: "Q173", category: "PLSQL", q: "Co znamená IN parametr?", a: "Vstupní parametr. Hodnota je předána zvenčí do podprogramu, kde je pouze ke čtení (nelze ji uvnitř přepsat). Je to výchozí režim." },
+            { id: "Q174", category: "PLSQL", q: "Co znamená OUT parametr?", a: "Výstupní parametr. Podprogram do něj zapíše hodnotu, která se po skončení předá zpět volajícímu prostředí." },
+            { id: "Q175", category: "PLSQL", q: "Co znamená IN OUT parametr?", a: "Vstupně-výstupní parametr. Podprogram přijme hodnotu zvenčí, může ji číst i modifikovat a její změněnou verzi vrátí zpět volajícímu." },
+            { id: "Q176", category: "PLSQL", q: "Co je package specification?", a: "Specifikace balíčku. Obsahuje deklarace veřejně dostupných objektů, procedur a funkcí. Funguje jako rozhraní (interface), které je viditelné pro ostatní." },
+            { id: "Q177", category: "PLSQL", q: "Co je package body?", a: "Tělo balíčku. Obsahuje reálnou implementaci (kód) všech procedur a funkcí deklarovaných ve specifikaci balíčku. Může obsahovat i privátní prvky." },
+            { id: "Q178", category: "PLSQL", q: "Jaký je rozdíl mezi řádkovým a příkazovým triggerem?", a: "<strong>Řádkový (Row-level)</strong>: Spustí se pro každý ovlivněný řádek zvlášť (označuje se <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>FOR EACH ROW</code>).<br><strong>Příkazový (Statement-level)</strong>: Spustí se právě jednou pro celý SQL příkaz, bez ohledu na to, kolik řádků bylo ovlivněno." },
+            { id: "Q179", category: "PLSQL", q: "Co znamená BEFORE trigger?", a: "Trigger, který se vykoná <strong>před</strong> samotným provedením přidruženého DML příkazu (např. před zapsáním dat do tabulky; vhodný pro validaci nebo úpravu hodnot)." },
+            { id: "Q180", category: "PLSQL", q: "Co znamená AFTER trigger?", a: "Trigger, který se vykoná <strong>po</strong> úspěšném provedení přidruženého DML příkazu (vhodný pro auditování, zápis historie či kaskádové akce)." },
+            { id: "Q181", category: "PLSQL", q: "Co znamenají :NEW a :OLD v triggeru?", a: "Speciální pseudo-záznamy v řádkových triggrech:<br><strong>:OLD</strong>: obsahuje původní hodnoty řádku před změnou (u UPDATE a DELETE).<br><strong>:NEW</strong>: obsahuje nově vkládané hodnoty řádku (u INSERT a UPDATE)." },
+            { id: "Q182", category: "PLSQL", q: "Co je mutating table chyba v Oracle?", a: "Chyba (ORA-04091), která nastane, když se řádkový trigger pokusí číst nebo měnit data ze stejné tabulky, nad kterou byl spuštěn a která se právě nachází uprostřed modifikace." },
+            { id: "Q183", category: "PLSQL", q: "Co je dynamické SQL?", a: "Technika umožňující sestavit a vykonat SQL příkaz dynamicky jako textový řetězec až za běhu programu (např. když název tabulky určíme až za běhu)." },
+            { id: "Q184", category: "PLSQL", q: "Co dělá EXECUTE IMMEDIATE v PL/SQL?", a: "Příkaz sloužící k vykonání dynamicky sestaveného SQL příkazu předaného jako textový řetězec." },
+            { id: "Q185", category: "POKROCILE", q: "Co je SQL injection?", a: "Bezpečnostní zranitelnost, kdy útočník vloží škodlivý SQL kód do vstupního formuláře či parametru, který aplikace nebezpečně zřetězí do SQL dotazu a spustí vůči databázi." },
+            { id: "Q186", category: "POKROCILE", q: "Co jsou bind proměnné?", a: "Vázané proměnné (značí se <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>:jmeno</code>). Používají se jako zástupné parametry v SQL dotazech. Zabraňují SQL injection a umožňují optimalizátoru znovupoužít již sestavený prováděcí plán." },
+            { id: "Q187", category: "POKROCILE", q: "Co je execution plan?", a: "Prováděcí plán. Posloupnost kroků a operací, které optimalizátor databáze zvolil k nejefektivnějšímu získání dat požadovaných v SQL dotazu (např. použití konkrétních indexů, typů spojení)." },
+            { id: "Q188", category: "POKROCILE", q: "Co je optimizer?", a: "Komponenta SŘBD, která analyzuje SQL dotaz a na základě statistik o datech v tabulkách navrhne nejrychlejší prováděcí plán (Cost-Based Optimizer)." },
+            { id: "Q189", category: "POKROCILE", q: "Co jsou statistiky databáze?", a: "Metadata o velikosti tabulek, počtu řádků, rozložení hodnot v indexech apod. Optimalizátor je potřebuje ke správnému rozhodnutí při tvorbě prováděcích plánů." },
+            { id: "Q190", category: "POKROCILE", q: "Co je sekvenční/full table scan?", a: "Způsob čtení dat, kdy SŘBD projde a přečte <strong>všechny datové bloky tabulky</strong> od začátku do konce. Nastává, když neexistuje vhodný index nebo když dotaz vrací velkou část tabulky." },
+            { id: "Q191", category: "POKROCILE", q: "Co je rollback segment nebo undo v Oracle?", a: "Vyhrazená oblast, kam se před provedením změny ukládají původní (předchozí) hodnoty dat. Slouží k provedení ROLLBACKu, zajištění konzistentního čtení a obnovení po havárii." },
+            { id: "Q192", category: "POKROCILE", q: "Co je redo log v Oracle?", a: "Protokol o transakcích. Soubory, do kterých se okamžitě zapisují všechny změny v databázi. Slouží k obnově dat v případě havárie serveru (vlastnost Durability)." },
+            { id: "Q193", category: "POKROCILE", q: "Co je konzistentní čtení?", a: "Mechanismus (Multi-Version Concurrency Control - MVCC) zajišťující, že dotaz vidí data přesně ve stavu, v jakém byla v okamžiku <strong>zahájení dotazu</strong>, přestože je mezitím jiná transakce mění a commituje." },
+            { id: "Q194", category: "POKROCILE", q: "Co je izolace READ COMMITTED?", a: "Úroveň izolace transakcí, při které dotaz v transakci vidí pouze data, která byla před jeho spuštěním již úspěšně potvrzena (commitnuta) jinými transakcemi. Zamezuje špinavému čtení (Dirty Read)." },
+            { id: "Q195", category: "TEORIE", q: "Co je normalizační anomálie?", a: "Nežádoucí chování databáze při DML operacích v nedostatečně normalizovaných tabulkách:<br>- <strong>Anomálie vložení (Insert)</strong>: Nelze vložit informaci, protože chybí jiný nesouvisející údaj.<br>- <strong>Anomálie smazání (Delete)</strong>: Smazáním záznamu nechtěně přijdeme o jinou cennou informaci.<br>- <strong>Anomálie změny (Update)</strong>: Změna hodnoty vyžaduje aktualizaci na mnoha místech naráz, což hrozí nekonzistencí." },
+            { id: "Q196", category: "TEORIE", q: "Co je denormalizace?", a: "Záměrné porušení normálních forem (sloučení tabulek, zavedení redundance) s cílem <strong>urychlit čtení dat</strong> a zjednodušit dotazy v systémech, kde převažuje čtení nad zápisy (např. datové sklady)." },
+            { id: "Q197", category: "POKROCILE", q: "Co je OLTP?", a: "<strong>Online Transaction Processing</strong>. Typ databázového systému charakteristický velkým množstvím rychlých, krátkých transakcí (INSERT, UPDATE, DELETE) prováděných mnoha uživateli současně (např. e-shopy, bankovní systémy)." },
+            { id: "Q198", category: "TEORIE", q: "Jaké tři pohledy na data (modely) rozlišujeme podle architektury databází?", a: "Rozlišujeme <strong>tříúrovňovou architekturu ANSI/SPARC</strong>:<br>1. <strong>Konceptuální (logický) model</strong>: Co v databázi ukládáme a v jakých vztazích (nezávisle na konkrétním SŘBD, např. ERD).<br>2. <strong>Fyzický model</strong>: Jak jsou data reálně uložena v datových souborech na disku, indexace, tabulkové prostory.<br>3. <strong>Uživatelský (externí) pohled</strong>: Jak data vidí konkrétní uživatelé nebo aplikace (např. přes definovaná view, omezená schémata)." },
+            { id: "Q199", category: "TEORIE", q: "Co vyjadřuje zkratka UID v ER diagramu a jaké druhy klíčů podle původu rozlišujeme?", a: "<strong>UID</strong> znamená <em>Unique Identifier</em> (Unikátní Identifikátor) v metodice Oracle/ERD.<br>Podle původu rozlišujeme:<br>- <strong>Přirozené (Natural)</strong>: Hodnoty z reálného světa (např. rodné číslo, RZ auta).<br>- <strong>Umělé / Náhradní (Surrogate)</strong>: Systémově vygenerované bezvýznamové ID (sekvence, auto_increment, UUID)." },
+            { id: "Q200", category: "TEORIE", q: "Jak funguje a k čemu slouží formální jazyk ERDish?", a: "<strong>ERDish</strong> je strukturovaný pseudojazyk používaný k verbálnímu popisu vztahů v ER diagramu, aby jim rozuměli jak vývojáři, tak byznys uživatelé.<br>Skládá se ze šablony:<br><em>Každý &lt;A&gt; [musí být | může být] &lt;vztah&gt; [právě jeden | jeden nebo více] &lt;B&gt;.</em><br>Např.: <em>Každý Zaměstnanec musí být přiřazen k právě jednomu Oddělení.</em>" },
+            { id: "Q201", category: "TEORIE", q: "Co je to rekurzivní vztah a oblouková vazba (Arcs) v pokročilém modelování?", a: "<strong>Rekurzivní vztah</strong>: Vazba entity sama na sebe. Vyjadřuje vnitřní hierarchii (např. zaměstnanec odkazuje na svého manažera, který je také zaměstnancem).<br><strong>Oblouková vazba (Arc)</strong>: Exkluzivní vztah (XOR), kdy výskyt entity A může být spojen s výskytem entity B, nebo entity C, ale <strong>nikdy ne s oběma současně</strong> (např. Platba musí být vázána buď na Fakturu, nebo na Účtenku)." },
+            { id: "Q202", category: "TEORIE", q: "Jaké jsou hlavní nevýhody a úskalí přílišné normalizace databáze?", a: "1. <strong>Snížení výkonu čtení</strong>: Dotazy vyžadují velké množství JOINů pro poskládání kompletní informace.<br>2. <strong>Komplexita dotazování</strong>: SQL dotazy se stávají dlouhými a obtížně udržitelnými.<br>3. <strong>Vyšší nároky na logiku aplikace</strong>: Zápisy jsou sice bezpečné, ale vyžadují koordinované transakční zápisy do mnoha tabulek naráz." },
+            { id: "Q203", category: "TEORIE", q: "Jaký je rozdíl mezi strukturálními a procedurálními podnikovými pravidly (Business Rules)?", a: "<strong>Strukturální pravidla</strong>: Ovlivňují datový model a typy vazeb. Jsou vyjádřena schématem a integritními omezeními (např. 'Zákazník má maximálně jeden aktivní tarif' $\rightarrow$ 1:N nebo UNIQUE klíč).<br><strong>Procedurální pravidla</strong>: Popisují chování v čase, procesy a workflow. Nelze je vyjádřit prostou strukturou; vynucují se programově (např. triggery, procedurami nebo aplikačním kódem – 'Při zrušení objednávky se musí odeslat storno email a připsat věrnostní body zpět')." },
+            { id: "Q204", category: "TEORIE", q: "Jaké je zlaté pravidlo pro modelování času v databázích a jak se v tabulkách řeší historie?", a: "<strong>Zlaté pravidlo</strong>: Jakmile časově závislá data jednou přepíšete (provedete UPDATE nad cenou či adresou), nevratně ztrácíte historii a schopnost rekonstruovat minulost.<br><strong>Řešení historie (Temporal Data / SCD - Slowly Changing Dimensions)</strong>:<br>1. Přidání sloupců platnosti <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>platny_od</code> a <code class='bg-slate-100 dark:bg-slate-800 px-1 rounded'>platny_do</code> (interval platnosti řádku).<br>2. Použití samostatných historických / auditních tabulek, kam triggery kopírují staré verze řádků při každém UPDATE/DELETE." },
+            { id: "Q205", category: "TEORIE", q: "Co všechno musí evidovat správně navržený žurnál (Audit) při úpravě dat?", a: "Správný auditní žurnál musí pro každou změnu (INSERT/UPDATE/DELETE) bezpečně zaznamenat:<br>1. <strong>Kdo</strong> změnu provedl (ID uživatele z aplikace / DB účet).<br>2. <strong>Kdy</strong> k ní došlo (přesný čas TIMESTAMP).<br>3. <strong>Co</strong> se změnilo (původní a nové hodnoty, identifikátor ovlivněného řádku).<br>4. <strong>Jaká operace</strong> proběhla (typ DML akce)." },
+            { id: "Q206", category: "POKROCILE", q: "V čem spočívá zásadní rozdíl mezi světem ACID a světem BASE v distribuovaných systémech?", a: "Vychází z <strong>CAP teorému</strong>:<br><strong>ACID</strong>: Upřednostňuje silnou konzistenci (Consistency). Všechny uzly vidí okamžitě stejná data. Vhodné pro relační DB a transakční finance.<br><strong>BASE</strong> (Basically Available, Soft state, Eventual consistency): Upřednostňuje dostupnost (Availability) a škálovatelnost. Data nemusí být v každém okamžiku na všech uzlech stejná, ale garantuje se, že se do konzistentního stavu 'nakonec synchronizují' (Eventual Consistency). Typické pro NoSQL distribuované systémy." },
+            { id: "Q207", category: "POKROCILE", q: "Jak se v reálné praxi řeší škálování relačních databází (např. MariaDB/MySQL) pod obrovským náporem?", a: "Relační databáze se škálují obtížněji než NoSQL. V praxi se používá:<br>1. <strong>Vertikální škálování (Scale-up)</strong>: Silnější hardware (RAM, CPU, SSD). Má fyzické a finanční limity.<br>2. <strong>Replikace (Master-Slave / Leader-Follower)</strong>: Jeden uzel přijímá zápisy (Master) a asynchronně je posílá na více čtecích uzlů (Slave). Aplikace čte ze Slave uzlů, což dramaticky uleví systému.<br>3. <strong>Sharding (Horizontální dělení)</strong>: Rozdělení dat tabulky do různých databází na různých serverech podle klíče (např. uživatelé s ID 1-1000000 na serveru A, zbytek na serveru B). Náročné na správu a aplikační logiku." }
+        ];
+
+        // Globální stav aplikace
+        let currentCards = [...flashcardsData];
+        let currentIndex = 0;
+        let isFlipped = false;
+        let learnedIds = new Set(JSON.parse(localStorage.getItem('db_learned_cards') || '[]'));
+
+        // DOM Prvky
+        const flashcardContainer = document.getElementById('flashcard-container');
+        const flashcard = document.getElementById('flashcard');
+        const cardIdDisplay = document.getElementById('card-id');
+        const cardIdBackDisplay = document.getElementById('card-id-back');
+        const cardQuestionDisplay = document.getElementById('card-question');
+        const cardAnswerDisplay = document.getElementById('card-answer');
+        const categoryBadge = document.getElementById('category-badge');
+        
+        const currentIndexDisplay = document.getElementById('current-index-display');
+        const totalCountDisplay = document.getElementById('total-count-display');
+        const progressCountDisplay = document.getElementById('progress-count');
+        
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const shuffleBtn = document.getElementById('shuffle-btn');
+        const markLearnedBtn = document.getElementById('mark-learned');
+        const markUnlearnedBtn = document.getElementById('mark-unlearned');
+        const resetProgressBtn = document.getElementById('reset-progress');
+        
+        const searchInput = document.getElementById('search');
+        const categoryButtons = document.querySelectorAll('.category-btn');
+        const filterLearnedBtn = document.getElementById('filter-learned');
+        const filterUnlearnedBtn = document.getElementById('filter-unlearned');
+        const themeToggle = document.getElementById('theme-toggle');
+
+        const badgeLearned = document.getElementById('badge-learned');
+        const badgeUnlearned = document.getElementById('badge-unlearned');
+
+        let activeCategory = 'all';
+        let activeStatusFilter = 'all'; // 'all', 'learned', 'unlearned'
+
+        // Inicializace ikonek Lucide
+        lucide.createIcons();
+
+        // Funkce pro uložení pokroku do localStorage
+        function saveProgress() {
+            localStorage.setItem('db_learned_cards', JSON.stringify(Array.from(learnedIds)));
+            updateProgressStats();
+        }
+
+        // Aktualizace statistik v UI
+        function updateProgressStats() {
+            const learnedCount = learnedIds.size;
+            const totalCount = flashcardsData.length;
+            
+            progressCountDisplay.textContent = learnedCount;
+            badgeLearned.textContent = learnedCount;
+            badgeUnlearned.textContent = totalCount - learnedCount;
+
+            // Počty podle kategorií
+            const counts = { all: totalCount, SQL: 0, PLSQL: 0, TEORIE: 0, POKROCILE: 0 };
+            flashcardsData.forEach(card => {
+                counts[card.category] = (counts[card.category] || 0) + 1;
+            });
+
+            document.getElementById('cat-count-all').textContent = counts.all;
+            document.getElementById('cat-count-sql').textContent = counts.SQL;
+            document.getElementById('cat-count-plsql').textContent = counts.PLSQL;
+            document.getElementById('cat-count-teorie').textContent = counts.TEORIE;
+            document.getElementById('cat-count-pokrocile').textContent = counts.POKROCILE;
+        }
+
+        // Vykreslení aktuální karty
+        function renderCurrentCard() {
+            if (currentCards.length === 0) {
+                // Stav, kdy filtru neodpovídá žádná karta
+                cardIdDisplay.textContent = "N/A";
+                cardIdBackDisplay.textContent = "N/A";
+                cardQuestionDisplay.innerHTML = "<span class='text-slate-400 text-lg'>Žádné odpovídající otázky nebyly nalezeny.</span>";
+                cardAnswerDisplay.innerHTML = "Zkuste změnit filtry nebo hledaný výraz.";
+                categoryBadge.textContent = "-";
+                currentIndexDisplay.textContent = "0";
+                totalCountDisplay.textContent = "0";
+                return;
+            }
+
+            // Ošetření přetečení indexu
+            if (currentIndex >= currentCards.length) currentIndex = 0;
+            if (currentIndex < 0) currentIndex = currentCards.length - 1;
+
+            const card = currentCards[currentIndex];
+            
+            // Nastavení textů
+            cardIdDisplay.textContent = card.id;
+            cardIdBackDisplay.textContent = `${card.id} - Odpověď`;
+            cardQuestionDisplay.innerHTML = card.q;
+            cardAnswerDisplay.innerHTML = card.a;
+            
+            // Nastavení kategorie badge
+            categoryBadge.textContent = card.category === 'PLSQL' ? 'PL/SQL' : card.category;
+            
+            // Zvýraznění aktivních tlačítek stavu pro aktuální kartu
+            if (learnedIds.has(card.id)) {
+                markLearnedBtn.classList.add('bg-emerald-600', 'text-white', 'dark:bg-emerald-600');
+                markLearnedBtn.classList.remove('bg-emerald-50', 'text-emerald-700');
+                markUnlearnedBtn.classList.add('bg-rose-50', 'text-rose-700');
+                markUnlearnedBtn.classList.remove('bg-rose-600', 'text-white');
+            } else {
+                markLearnedBtn.classList.remove('bg-emerald-600', 'text-white');
+                markLearnedBtn.classList.add('bg-emerald-50', 'text-emerald-700');
+                markUnlearnedBtn.classList.add('bg-rose-600', 'text-white', 'dark:bg-rose-600');
+                markUnlearnedBtn.classList.remove('bg-rose-50', 'text-rose-700');
+            }
+
+            currentIndexDisplay.textContent = currentIndex + 1;
+            totalCountDisplay.textContent = currentCards.length;
+
+            // Resetování otočení karty při přechodu
+            resetCardFlip();
+        }
+
+        // Otočení karty
+        function toggleCardFlip() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                flashcard.classList.add('rotate-y-180');
+            } else {
+                flashcard.classList.remove('rotate-y-180');
+            }
+        }
+
+        function resetCardFlip() {
+            isFlipped = false;
+            flashcard.classList.remove('rotate-y-180');
+        }
+
+        // Navigace
+        function nextCard() {
+            if (currentCards.length <= 1) return;
+            currentIndex = (currentIndex + 1) % currentCards.length;
+            renderCurrentCard();
+        }
+
+        function prevCard() {
+            if (currentCards.length <= 1) return;
+            currentIndex = (currentIndex - 1 + currentCards.length) % currentCards.length;
+            renderCurrentCard();
+        }
+
+        // Zamíchání karet (Fisher-Yates)
+        function shuffleCards() {
+            for (let i = currentCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentCards[i], currentCards[j]] = [currentCards[j], currentCards[i]];
+            }
+            currentIndex = 0;
+            renderCurrentCard();
+        }
+
+        // Aplikování vyhledávání a všech filtrů současně
+        function applyFilters() {
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            
+            currentCards = flashcardsData.filter(card => {
+                // 1. Filtr kategorie
+                if (activeCategory !== 'all' && card.category !== activeCategory) {
+                    return false;
+                }
+                
+                // 2. Filtr stavu učení
+                if (activeStatusFilter === 'learned' && !learnedIds.has(card.id)) {
+                    return false;
+                }
+                if (activeStatusFilter === 'unlearned' && learnedIds.has(card.id)) {
+                    return false;
+                }
+
+                // 3. Vyhledávací text
+                if (searchTerm) {
+                    const matchesQ = card.q.toLowerCase().includes(searchTerm);
+                    const matchesA = card.a.toLowerCase().includes(searchTerm);
+                    const matchesId = card.id.toLowerCase().includes(searchTerm);
+                    return matchesQ || matchesA || matchesId;
+                }
+
+                return true;
+            });
+
+            currentIndex = 0;
+            renderCurrentCard();
+        }
+
+        // Event Listenery
+        flashcardContainer.addEventListener('click', toggleCardFlip);
+        
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            nextCard();
+        });
+        
+        prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            prevCard();
+        });
+        
+        shuffleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            shuffleCards();
+        });
+
+        // Označování stavu učení
+        markLearnedBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentCards.length === 0) return;
+            const card = currentCards[currentIndex];
+            learnedIds.add(card.id);
+            saveProgress();
+            renderCurrentCard();
+        });
+
+        markUnlearnedBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (currentCards.length === 0) return;
+            const card = currentCards[currentIndex];
+            learnedIds.delete(card.id);
+            saveProgress();
+            renderCurrentCard();
+        });
+
+        resetProgressBtn.addEventListener('click', () => {
+            if (confirm('Opravdu chcete smazat veškerý uložený pokrok a začít znovu?')) {
+                learnedIds.clear();
+                saveProgress();
+                applyFilters();
+            }
+        });
+
+        // Vyhledávání
+        searchInput.addEventListener('input', applyFilters);
+
+        // Filtry Kategorií tlačítka
+        categoryButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                categoryButtons.forEach(b => {
+                    b.classList.remove('bg-indigo-50', 'dark:bg-indigo-950/40', 'text-indigo-600', 'dark:text-indigo-400');
+                    b.classList.add('hover:bg-slate-100', 'dark:hover:bg-slate-800', 'text-slate-600', 'dark:text-slate-300');
+                });
+                
+                btn.classList.add('bg-indigo-50', 'dark:bg-indigo-950/40', 'text-indigo-600', 'dark:text-indigo-400');
+                btn.classList.remove('hover:bg-slate-100', 'dark:hover:bg-slate-800', 'text-slate-600', 'dark:text-slate-300');
+                
+                activeCategory = btn.getAttribute('data-category');
+                applyFilters();
+            });
+        });
+
+        // Filtry stavu učení
+        filterLearnedBtn.addEventListener('click', () => {
+            toggleStatusFilter('learned', filterLearnedBtn);
+        });
+
+        filterUnlearnedBtn.addEventListener('click', () => {
+            toggleStatusFilter('unlearned', filterUnlearnedBtn);
+        });
+
+        function toggleStatusFilter(status, element) {
+            if (activeStatusFilter === status) {
+                activeStatusFilter = 'all';
+                element.classList.remove('ring-2', 'ring-indigo-500');
+            } else {
+                activeStatusFilter = status;
+                filterLearnedBtn.classList.remove('ring-2', 'ring-indigo-500');
+                filterUnlearnedBtn.classList.remove('ring-2', 'ring-indigo-500');
+                element.classList.add('ring-2', 'ring-indigo-500');
+            }
+            applyFilters();
+        }
+
+        // Klávesové zkratky
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement === searchInput) return; // Ignorovat, pokud uživatel píše do vyhledávání
+            
+            if (e.code === 'Space') {
+                e.preventDefault();
+                toggleCardFlip();
+            } else if (e.code === 'ArrowRight') {
+                nextCard();
+            } else if (e.code === 'ArrowLeft') {
+                prevCard();
+            } else if (e.key === 'u' || e.key === 'U') {
+                markLearnedBtn.click();
+            } else if (e.key === 'n' || e.key === 'N') {
+                markUnlearnedBtn.click();
+            }
+        });
+
+        // Správa Tmavého režimu
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+
+        // Spuštění aplikace
+        updateProgressStats();
+        renderCurrentCard();
+    </script>
+</body>
+</html>
